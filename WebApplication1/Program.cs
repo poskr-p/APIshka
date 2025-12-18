@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Models;
+using WebApplication1.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +12,15 @@ string connString = builder.Configuration.GetConnectionString("PostgreConnection
 
 builder.Services.AddDbContext<UsersDBContext>(opt =>
 opt.UseNpgsql(connString));
+// ¬ Program.cs, после AddDbContext, добавить:
+builder.Services.AddScoped<IRepository, UserRepository>(); // базовый можно любой
 
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICarRepository, CarRepository>();
+builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
+builder.Services.AddScoped<IRefuelRepository, RefuelRepository>();
+builder.Services.AddScoped<IMaintenanceRepository, MaintenanceRepository>();
+builder.Services.AddScoped<IReminderRepository, ReminderRepository>();
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
