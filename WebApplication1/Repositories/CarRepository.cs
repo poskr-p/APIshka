@@ -11,7 +11,6 @@ namespace WebApplication1.Repositories
             _context = context;
         }
 
-        // общие методы (скопировал из UserRepository, чтобы не зависить от него)
         public T Create<T>(T entity) where T : class
         {
             _context.Set<T>().Add(entity);

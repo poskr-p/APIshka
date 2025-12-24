@@ -1,12 +1,42 @@
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using WebApplication1;
+using WebApplication1.Middleware;
 using WebApplication1.Models;
 using WebApplication1.Repositories;
+using WebApplication1.Services;
+using WebApplication1.Mappings;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+        options.JsonSerializerOptions.WriteIndented = true;
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+
+
+var mapperConfig = new MapperConfiguration(cfg =>
+{
+    cfg.AddProfile(new MappingProfile());
+});
+
+IMapper mapper = mapperConfig.CreateMapper();
+builder.Services.AddSingleton(mapper);
+
+
+//сервисы
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ICarService, CarService>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
 
 string connString = builder.Configuration.GetConnectionString("PostgreConnection");
 
@@ -14,7 +44,7 @@ builder.Services.AddDbContext<UsersDBContext>(opt =>
 opt.UseNpgsql(connString));
 // В Program.cs, после AddDbContext, добавить:
 builder.Services.AddScoped<IRepository, UserRepository>(); // базовый можно любой
-
+//репо
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICarRepository, CarRepository>();
 builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
@@ -22,6 +52,9 @@ builder.Services.AddScoped<IRefuelRepository, RefuelRepository>();
 builder.Services.AddScoped<IMaintenanceRepository, MaintenanceRepository>();
 builder.Services.AddScoped<IReminderRepository, ReminderRepository>();
 var app = builder.Build();
+
+
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -35,7 +68,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// тут проверка и добавление данных
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -44,7 +76,6 @@ using (var scope = app.Services.CreateScope())
     {
         var db = services.GetRequiredService<UsersDBContext>();
 
-        //  смотрю, есть ли что в таблице ролей
         if (!db.Roles.Any())
         {
             Console.WriteLine("база пустая, добавляю тестовые данные...");
@@ -245,5 +276,6 @@ using (var scope = app.Services.CreateScope())
         }
     }
 }
+app.UseMiddleware<ExceptionMiddleware>();
 
 app.Run();
